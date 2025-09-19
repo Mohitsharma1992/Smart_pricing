@@ -39,6 +39,16 @@ The system is built with a modular agentic flow:
   - Query processing orchestration
   - Command-line interface
 
+### 5. Database Generator (`database_generator.py`)
+- **Purpose**: Create SQLite databases from CSV/Excel files
+- **Features**:
+  - Automatic data type detection
+  - Support for CSV and Excel files
+  - Data cleaning and preprocessing
+  - Multi-table database creation
+  - Command-line interface
+  - Progress tracking and error handling
+
 ## Installation
 
 1. Install dependencies:
@@ -67,7 +77,7 @@ python main.py data/your_data.csv
 python main.py data/your_data.csv --db-path data/my_database.db
 
 # With explicit API key
-python main.py data/your_data.csv --api-key sk-your-key-here
+python main.py --api-key sk-your-key-here
 ```
 
 ### Programmatic Usage
@@ -75,9 +85,8 @@ python main.py data/your_data.csv --api-key sk-your-key-here
 ```python
 from main import AgenticDataQuerySystem
 
-# Initialize system
+# Initialize system (connects to existing database)
 system = AgenticDataQuerySystem(
-    data_file_path="data/your_data.csv",
     openai_api_key="your-api-key"  # Optional, uses env var if not provided
 )
 
@@ -87,6 +96,82 @@ print(result["human_response"])
 
 # Cleanup
 system.cleanup()
+```
+
+## Database Generator Usage
+
+### Command Line
+
+```bash
+# Generate database from CSV
+python database_generator.py data/your_data.csv
+
+# Generate with custom names
+python database_generator.py data/sales.csv --table-name sales_data --db-name sales.db
+
+# Generate from Excel
+python database_generator.py data/inventory.xlsx
+
+# Create multi-table database
+python database_generator.py data/*.csv --multi-table --db-name combined.db
+
+# Specify output directory
+python database_generator.py data/input.csv --output-dir databases/
+```
+
+### Programmatic Usage
+
+```python
+from database_generator import DatabaseGenerator
+
+# Initialize generator
+gen = DatabaseGenerator(output_dir="data")
+
+# Generate from CSV
+db_path = gen.generate_from_csv(
+    "data/customers.csv",
+    table_name="customers",
+    db_name="customers.db"
+)
+
+# Generate from Excel
+db_path = gen.generate_from_excel(
+    "data/sales.xlsx",
+    sheet_name="Sheet1",
+    table_name="sales"
+)
+
+# Generate multi-table database
+db_path = gen.generate_from_multiple_files([
+    "data/customers.csv",
+    "data/orders.xlsx"
+], db_name="business.db")
+```
+
+## Complete Workflow
+
+### Step 1: Generate Database from Raw Files
+```bash
+# Create database from your CSV/Excel files
+python database_generator.py data/your_data.csv --db-name my_database.db
+```
+
+### Step 2: Configure Data Ingestion
+The `data_ingestion.py` will automatically connect to `data/my_database.db` (or specify custom path).
+
+### Step 3: Run Agentic Queries
+```bash
+# Set API key
+export OPENAI_API_KEY="your-key-here"
+
+# Run the agentic system
+python main.py
+
+# Or use programmatically
+from main import AgenticDataQuerySystem
+system = AgenticDataQuerySystem()
+result = system.process_query("What are the top 5 customers by revenue?")
+print(result["human_response"])
 ```
 
 ## Agentic Flow

@@ -23,18 +23,15 @@ class AgenticDataQuerySystem:
     """Main orchestrator for the agentic data query system."""
 
     def __init__(self,
-                 data_file_path: str,
                  openai_api_key: Optional[str] = None,
-                 db_path: str = ":memory:"):
+                 db_path: Optional[str] = None):
         """
         Initialize the agentic system.
 
         Args:
-            data_file_path: Path to CSV or Excel data file
             openai_api_key: OpenAI API key (optional, can use env var)
-            db_path: Path for SQLite database (defaults to in-memory)
+            db_path: Path to existing SQLite database (optional, uses default if None)
         """
-        self.data_file_path = data_file_path
         self.db_path = db_path
 
         # Initialize components
@@ -48,7 +45,7 @@ class AgenticDataQuerySystem:
     def _setup_components(self, openai_api_key: Optional[str]):
         """Setup all components of the agentic system."""
         try:
-            # 1. Setup data ingestion
+            # 1. Setup data ingestion (connects to existing database)
             print("Setting up data ingestion...")
             self.data_agent = DataIngestionAgent(self.db_path)
 
@@ -56,11 +53,7 @@ class AgenticDataQuerySystem:
             print("Setting up OpenAI connection...")
             self.openai_connector = OpenAIConnector(api_key=openai_api_key)
 
-            # 3. Load data and create database
-            print("Loading data and creating database...")
-            self._load_data_and_create_db()
-
-            # 4. Setup SQL agent
+            # 3. Setup SQL agent
             print("Setting up SQL agent...")
             self._setup_sql_agent()
 
@@ -70,18 +63,25 @@ class AgenticDataQuerySystem:
             print(f"❌ Error setting up agentic system: {e}")
             raise
 
-    def _load_data_and_create_db(self):
-        """Load data from file and create database."""
-        # TODO: Implement data loading based on file extension
-        # TODO: Handle CSV and Excel files
-        # TODO: Create database connection
-        pass
-
     def _setup_sql_agent(self):
         """Setup the SQL agent with database connection."""
-        # TODO: Create SQLAgent instance
-        # TODO: Setup LangChain components
-        pass
+        try:
+            # Get database connection from data agent
+            db_connection = self.data_agent.conn
+            if not db_connection:
+                raise ValueError("No database connection available")
+
+            # Create SQL agent
+            self.sql_agent = SQLAgent(self.openai_connector, db_connection)
+
+            # Setup LangChain components
+            self.sql_agent.setup_langchain_components()
+
+            print("✅ SQL agent setup complete")
+
+        except Exception as e:
+            print(f"❌ Error setting up SQL agent: {e}")
+            raise
 
     def process_query(self, user_query: str) -> Dict[str, Any]:
         """
@@ -128,15 +128,13 @@ def main():
     import argparse
 
     parser = argparse.ArgumentParser(description="Agentic Data Query System")
-    parser.add_argument("data_file", help="Path to CSV or Excel data file")
     parser.add_argument("--api-key", help="OpenAI API key (or set OPENAI_API_KEY env var)")
-    parser.add_argument("--db-path", default=":memory:", help="SQLite database path")
+    parser.add_argument("--db-path", help="Path to existing SQLite database (optional, uses default if not provided)")
 
     args = parser.parse_args()
 
     # Initialize system
     system = AgenticDataQuerySystem(
-        data_file_path=args.data_file,
         openai_api_key=args.api_key,
         db_path=args.db_path
     )
