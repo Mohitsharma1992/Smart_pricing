@@ -1,0 +1,26 @@
+// Pricing Intelligence Workflow
+digraph {
+	rankdir=LR
+	__start__ [label=__start__]
+	planner [label="Create Pricing Plan"]
+	executor [label="Coordinate Agents"]
+	data_researcher [label="Analyze Customer Data"]
+	customer_segmenter [label="Create Customer Segments"]
+	pricing_recommender [label="Recommend Personalized Prices"]
+	performance_tracker [label="Track Performance & Feedback"]
+	synthesizer [label="Final Recommendations"]
+	__end__ [label=__end__]
+	__start__ -> planner
+	planner -> executor
+	executor -> data_researcher
+	executor -> customer_segmenter
+	executor -> pricing_recommender
+	executor -> performance_tracker
+	executor -> synthesizer
+	executor -> planner
+	data_researcher -> executor
+	customer_segmenter -> executor
+	pricing_recommender -> executor
+	performance_tracker -> executor
+	synthesizer -> __end__
+}
